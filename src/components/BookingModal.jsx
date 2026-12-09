@@ -4,22 +4,25 @@ import { X, ArrowRight, Check } from 'lucide-react';
 export default function BookingModal({ isOpen, onClose, preselectedKeynote }) {
   const [formData, setFormData] = useState({
     name: '',
-    organization: '',
     email: '',
+    organization: '',
     phone: '',
+    eventType: 'Keynote',
     eventDate: '',
     location: '',
-    audienceType: 'Annual Convention / Conference',
-    audienceSize: '200 - 500 attendees',
-    keynoteTopic: preselectedKeynote || 'From the Gutter to Greatness™',
-    notes: ''
+    audienceSize: '',
+    budgetRange: '',
+    message: preselectedKeynote ? `Interested in: ${preselectedKeynote}` : ''
   });
 
   const [submitted, setSubmitted] = useState(false);
 
   useEffect(() => {
     if (preselectedKeynote) {
-      setFormData(prev => ({ ...prev, keynoteTopic: preselectedKeynote }));
+      setFormData(prev => ({
+        ...prev,
+        message: prev.message || `Interested in: ${preselectedKeynote}`
+      }));
     }
   }, [preselectedKeynote]);
 
@@ -114,6 +117,7 @@ export default function BookingModal({ isOpen, onClose, preselectedKeynote }) {
           ) : (
             <form onSubmit={handleSubmit} className="space-y-4 font-mono text-xs">
               
+              {/* Row 1: Your Name & Email */}
               <div className="grid sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-white/70 uppercase tracking-wider mb-1.5 text-[10px]">
@@ -124,42 +128,43 @@ export default function BookingModal({ isOpen, onClose, preselectedKeynote }) {
                     required
                     value={formData.name}
                     onChange={e => setFormData({ ...formData, name: e.target.value })}
-                    placeholder="e.g. Marcus Vance"
+                    placeholder="Your full name"
                     className="w-full px-3.5 py-2.5 rounded bg-black/50 border border-white/15 focus:border-white text-white font-sans text-sm outline-none transition-colors"
                   />
                 </div>
                 <div>
                   <label className="block text-white/70 uppercase tracking-wider mb-1.5 text-[10px]">
-                    Organization / District *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={formData.organization}
-                    onChange={e => setFormData({ ...formData, organization: e.target.value })}
-                    placeholder="e.g. National Summit"
-                    className="w-full px-3.5 py-2.5 rounded bg-black/50 border border-white/15 focus:border-white text-white font-sans text-sm outline-none transition-colors"
-                  />
-                </div>
-              </div>
-
-              <div className="grid sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-white/70 uppercase tracking-wider mb-1.5 text-[10px]">
-                    Work Email *
+                    Email *
                   </label>
                   <input
                     type="email"
                     required
                     value={formData.email}
                     onChange={e => setFormData({ ...formData, email: e.target.value })}
-                    placeholder="marcus@summit.org"
+                    placeholder="you@organization.com"
+                    className="w-full px-3.5 py-2.5 rounded bg-black/50 border border-white/15 focus:border-white text-white font-sans text-sm outline-none transition-colors"
+                  />
+                </div>
+              </div>
+
+              {/* Row 2: Organization & Phone */}
+              <div className="grid sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-white/70 uppercase tracking-wider mb-1.5 text-[10px]">
+                    Organization *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={formData.organization}
+                    onChange={e => setFormData({ ...formData, organization: e.target.value })}
+                    placeholder="Company, School, or Org"
                     className="w-full px-3.5 py-2.5 rounded bg-black/50 border border-white/15 focus:border-white text-white font-sans text-sm outline-none transition-colors"
                   />
                 </div>
                 <div>
                   <label className="block text-white/70 uppercase tracking-wider mb-1.5 text-[10px]">
-                    Phone Number
+                    Phone
                   </label>
                   <input
                     type="tel"
@@ -171,77 +176,93 @@ export default function BookingModal({ isOpen, onClose, preselectedKeynote }) {
                 </div>
               </div>
 
+              {/* Row 3: Event Type & Event Date */}
               <div className="grid sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-white/70 uppercase tracking-wider mb-1.5 text-[10px]">
-                    Target Event Date *
+                    Event Type *
                   </label>
-                  <input
-                    type="date"
+                  <select
                     required
-                    value={formData.eventDate}
-                    onChange={e => setFormData({ ...formData, eventDate: e.target.value })}
-                    className="w-full px-3.5 py-2.5 rounded bg-black/50 border border-white/15 focus:border-white text-white font-sans text-sm outline-none transition-colors [color-scheme:dark]"
-                  />
+                    value={formData.eventType}
+                    onChange={e => setFormData({ ...formData, eventType: e.target.value })}
+                    className="w-full px-3.5 py-2.5 rounded bg-black/50 border border-white/15 focus:border-white text-white font-sans text-sm outline-none transition-colors"
+                  >
+                    <option value="Keynote">Keynote</option>
+                    <option value="Workshop">Workshop</option>
+                    <option value="Panel / Fireside">Panel / Fireside</option>
+                    <option value="School / District Residency">School / District Residency</option>
+                    <option value="Corporate / Conference">Corporate / Conference</option>
+                    <option value="Faith / Community Event">Faith / Community Event</option>
+                    <option value="Other">Other</option>
+                  </select>
                 </div>
                 <div>
                   <label className="block text-white/70 uppercase tracking-wider mb-1.5 text-[10px]">
-                    Event City / Venue
+                    Event Date
+                  </label>
+                  <input
+                    type="text"
+                    value={formData.eventDate}
+                    onChange={e => setFormData({ ...formData, eventDate: e.target.value })}
+                    placeholder="e.g. March 14, 2026"
+                    className="w-full px-3.5 py-2.5 rounded bg-black/50 border border-white/15 focus:border-white text-white font-sans text-sm outline-none transition-colors"
+                  />
+                </div>
+              </div>
+
+              {/* Row 4: Location, Audience Size & Budget Range */}
+              <div className="grid sm:grid-cols-3 gap-4">
+                <div>
+                  <label className="block text-white/70 uppercase tracking-wider mb-1.5 text-[10px]">
+                    Location
                   </label>
                   <input
                     type="text"
                     value={formData.location}
                     onChange={e => setFormData({ ...formData, location: e.target.value })}
-                    placeholder="e.g. Atlanta, GA"
+                    placeholder="City, State / Virtual"
+                    className="w-full px-3.5 py-2.5 rounded bg-black/50 border border-white/15 focus:border-white text-white font-sans text-sm outline-none transition-colors"
+                  />
+                </div>
+                <div>
+                  <label className="block text-white/70 uppercase tracking-wider mb-1.5 text-[10px]">
+                    Audience Size
+                  </label>
+                  <input
+                    type="text"
+                    value={formData.audienceSize}
+                    onChange={e => setFormData({ ...formData, audienceSize: e.target.value })}
+                    placeholder="e.g. 500"
+                    className="w-full px-3.5 py-2.5 rounded bg-black/50 border border-white/15 focus:border-white text-white font-sans text-sm outline-none transition-colors"
+                  />
+                </div>
+                <div>
+                  <label className="block text-white/70 uppercase tracking-wider mb-1.5 text-[10px]">
+                    Budget Range
+                  </label>
+                  <input
+                    type="text"
+                    value={formData.budgetRange}
+                    onChange={e => setFormData({ ...formData, budgetRange: e.target.value })}
+                    placeholder="Optional"
                     className="w-full px-3.5 py-2.5 rounded bg-black/50 border border-white/15 focus:border-white text-white font-sans text-sm outline-none transition-colors"
                   />
                 </div>
               </div>
 
-              <div className="grid sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-white/70 uppercase tracking-wider mb-1.5 text-[10px]">
-                    Keynote Topic
-                  </label>
-                  <select
-                    value={formData.keynoteTopic}
-                    onChange={e => setFormData({ ...formData, keynoteTopic: e.target.value })}
-                    className="w-full px-3.5 py-2.5 rounded bg-black/50 border border-white/15 focus:border-white text-white font-sans text-sm outline-none transition-colors"
-                  >
-                    <option value="From the Gutter to Greatness™">From the Gutter to Greatness™</option>
-                    <option value="Championship Mindset™">Championship Mindset™</option>
-                    <option value="Leadership Authenticity™">Leadership Authenticity™</option>
-                    <option value="Sovereign Leader Framework">Sovereign Leader Framework</option>
-                    <option value="Custom Keynote Topic">Custom Keynote Topic</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-white/70 uppercase tracking-wider mb-1.5 text-[10px]">
-                    Estimated Audience Size
-                  </label>
-                  <select
-                    value={formData.audienceSize}
-                    onChange={e => setFormData({ ...formData, audienceSize: e.target.value })}
-                    className="w-full px-3.5 py-2.5 rounded bg-black/50 border border-white/15 focus:border-white text-white font-sans text-sm outline-none transition-colors"
-                  >
-                    <option value="Under 200 attendees">Under 200 attendees</option>
-                    <option value="200 - 500 attendees">200 - 500 attendees</option>
-                    <option value="500 - 1,500 attendees">500 - 1,500 attendees</option>
-                    <option value="1,500+ arena attendees">1,500+ arena attendees</option>
-                  </select>
-                </div>
-              </div>
-
+              {/* Row 5: Tell Us About Your Event */}
               <div>
                 <label className="block text-white/70 uppercase tracking-wider mb-1.5 text-[10px]">
-                  Special Objectives or Theme
+                  Tell Us About Your Event *
                 </label>
                 <textarea
-                  rows={2}
-                  value={formData.notes}
-                  onChange={e => setFormData({ ...formData, notes: e.target.value })}
-                  placeholder="Tell us about the desired shift for your room..."
-                  className="w-full px-3.5 py-2 rounded bg-black/50 border border-white/15 focus:border-white text-white font-sans text-sm outline-none transition-colors"
+                  rows={3}
+                  required
+                  value={formData.message}
+                  onChange={e => setFormData({ ...formData, message: e.target.value })}
+                  placeholder="Share your event goals, theme, and any key details..."
+                  className="w-full px-3.5 py-2.5 rounded bg-black/50 border border-white/15 focus:border-white text-white font-sans text-sm outline-none transition-colors"
                 />
               </div>
 
@@ -250,7 +271,7 @@ export default function BookingModal({ isOpen, onClose, preselectedKeynote }) {
                   type="submit"
                   className="w-full py-4 rounded-full bg-white hover:bg-slate-200 text-black font-archivo font-bold text-xs uppercase tracking-wider transition-all flex items-center justify-center gap-2 cursor-pointer shadow-xl active:scale-[0.99]"
                 >
-                  <span>Submit Keynote Availability Request</span>
+                  <span>Request Dr. Miller</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </button>
               </div>

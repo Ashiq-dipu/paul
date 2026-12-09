@@ -1,11 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import VideoModal from './components/VideoModal';
-import BookingModal from './components/BookingModal';
 import CartDrawer from './components/CartDrawer';
-import CheckoutModal from './components/CheckoutModal';
 import ScrollToTop from './components/ScrollToTop';
 import { CartProvider } from './context/CartContext';
 
@@ -21,12 +19,14 @@ import ShopPage from './pages/ShopPage';
 import PodcastPage from './pages/PodcastPage';
 import BooksPage from './pages/BooksPage';
 import FaqPage from './pages/FaqPage';
+import AdminPage from './pages/AdminPage';
+import CheckoutPage from './pages/CheckoutPage';
+import BookingPage from './pages/BookingPage';
 
 export default function App() {
-  const [bookingOpen, setBookingOpen] = useState(false);
-  const [selectedKeynote, setSelectedKeynote] = useState('');
   const [activeVideoId, setActiveVideoId] = useState(null);
   const location = useLocation();
+  const navigate = useNavigate();
 
   // Ensure scroll restoration starts from top on page refresh
   useEffect(() => {
@@ -53,8 +53,12 @@ export default function App() {
   }, [location.pathname, location.hash]);
 
   const handleOpenBooking = (topic = '') => {
-    setSelectedKeynote(typeof topic === 'string' ? topic : '');
-    setBookingOpen(true);
+    const cleanTopic = typeof topic === 'string' ? topic.trim() : '';
+    if (cleanTopic) {
+      navigate(`/booking?topic=${encodeURIComponent(cleanTopic)}`);
+    } else {
+      navigate('/booking');
+    }
   };
 
   const handlePlayVideo = (videoId) => {
@@ -178,6 +182,8 @@ export default function App() {
               />
             }
           />
+          <Route path="/admin" element={<AdminPage />} />
+          <Route path="/checkout" element={<CheckoutPage />} />
 
           {/* Client Navigation Routes & Aliases */}
           <Route
@@ -214,6 +220,8 @@ export default function App() {
           />
 
           {/* Friendly Route Aliases */}
+          <Route path="/booking" element={<BookingPage />} />
+          <Route path="/contact" element={<Navigate to="/booking" replace />} />
           <Route path="/coaches" element={<Navigate to="/coaching" replace />} />
           <Route path="/coach" element={<Navigate to="/coaching" replace />} />
           <Route path="/speaker" element={<Navigate to="/speaking" replace />} />
@@ -237,18 +245,8 @@ export default function App() {
         onClose={() => setActiveVideoId(null)}
       />
 
-      {/* Calendar Inquiry Modal */}
-      <BookingModal
-        isOpen={bookingOpen}
-        onClose={() => setBookingOpen(false)}
-        preselectedKeynote={selectedKeynote}
-      />
-
       {/* Cart Drawer */}
       <CartDrawer />
-
-      {/* Checkout Modal */}
-      <CheckoutModal />
 
       {/* Floating Get To Top Button */}
       <ScrollToTop />

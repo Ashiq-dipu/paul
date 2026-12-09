@@ -109,7 +109,7 @@ export default function MediaPage({ onOpenBooking, onPlayVideo }) {
 
           {/* Micro Stats Counter */}
           <div className="pt-6 border-t border-white/15 w-full">
-            <div className="grid grid-cols-3 gap-6 font-mono text-xs text-center">
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-6 font-mono text-xs text-center">
               <div>
                 <div className="text-white/50 uppercase text-[10px] font-semibold">BROADCASTS</div>
                 <div className="font-archivo text-xl sm:text-2xl font-bold text-white mt-0.5">50+ MEDIA</div>
@@ -118,7 +118,7 @@ export default function MediaPage({ onOpenBooking, onPlayVideo }) {
                 <div className="text-white/50 uppercase text-[10px] font-semibold">TEDX REACH</div>
                 <div className="font-archivo text-xl sm:text-2xl font-bold text-white mt-0.5">100K+ VIEWS</div>
               </div>
-              <div>
+              <div className="col-span-2 sm:col-span-1">
                 <div className="text-white/50 uppercase text-[10px] font-semibold">PRESS ASSETS</div>
                 <div className="font-archivo text-xl sm:text-2xl font-bold text-white mt-0.5">HD MEDIA KIT</div>
               </div>

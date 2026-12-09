@@ -3,34 +3,53 @@ import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { ExternalLink, ShoppingBag, X, Check, Truck, ShieldCheck, Sparkles, ChevronRight, Zap } from 'lucide-react';
 import HeroVideoBackground from '../components/HeroVideoBackground';
 import { SHOP_URL, MERCH } from '../data/merchData';
+import { fetchPublicProducts } from '../services/productApi';
 import { useCart } from '../context/CartContext';
 
 export default function ShopPage({ onOpenBooking }) {
-  const { addToCart, openCheckout } = useCart();
+  const { addToCart, closeCart } = useCart();
   const { productId } = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
 
+  const [products, setProducts] = useState(MERCH);
   const [activeCategory, setActiveCategory] = useState('ALL');
   const [selectedProduct, setSelectedProduct] = useState(null);
   const [selectedSize, setSelectedSize] = useState('');
   const [quantity, setQuantity] = useState(1);
   const [isAdded, setIsAdded] = useState(false);
 
+  // Load live products managed via Admin Dashboard (with fallback to MERCH)
+  useEffect(() => {
+    let mounted = true;
+    fetchPublicProducts()
+      .then((data) => {
+        if (mounted && Array.isArray(data.products) && data.products.length > 0) {
+          setProducts(data.products);
+        }
+      })
+      .catch(() => {
+        // Fallback to static MERCH if backend API is offline
+      });
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
   // Sync with route parameter or search query
   useEffect(() => {
     const queryId = productId || searchParams.get('product');
     if (queryId) {
-      const found = MERCH.find(
-        (m) => m.id === queryId || m.href.includes(queryId) || m.name.toLowerCase().replace(/[^a-z0-9]+/g, '-') === queryId
+      const found = products.find(
+        (m) => m.id === queryId || (m.href && m.href.includes(queryId)) || m.name.toLowerCase().replace(/[^a-z0-9]+/g, '-') === queryId
       );
       if (found) {
         setSelectedProduct(found);
-        setSelectedSize(found.sizes[0] || '');
+        setSelectedSize(found.sizes?.[0] || '');
         setQuantity(1);
       }
     }
-  }, [productId, searchParams]);
+  }, [productId, searchParams, products]);
 
   // Handle opening product modal
   const handleOpenProduct = (product) => {
@@ -69,7 +88,8 @@ export default function ShopPage({ onOpenBooking }) {
     const size = selectedSize || selectedProduct.sizes[0] || 'L';
     addToCart(selectedProduct, size, quantity);
     handleCloseProduct();
-    openCheckout();
+    closeCart();
+    navigate('/checkout');
   };
 
   // Close on Escape key
@@ -81,11 +101,11 @@ export default function ShopPage({ onOpenBooking }) {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
-  const categories = ['ALL', 'HOODIES', 'TEES', 'KIDS & BABY', 'ACCESSORIES'];
+  const categories = ['ALL', ...new Set(products.map((p) => p.category).filter(Boolean))];
 
   const filtered = activeCategory === 'ALL'
-    ? MERCH
-    : MERCH.filter((p) => p.category === activeCategory);
+    ? products
+    : products.filter((p) => p.category === activeCategory);
 
   return (
     <div className="selection:bg-[#2D0891] selection:text-white min-h-screen">
@@ -105,7 +125,7 @@ export default function ShopPage({ onOpenBooking }) {
         <div className="relative z-10 max-w-[1440px] mx-auto px-4 sm:px-8 w-full text-center flex flex-col items-center">
           
           {/* Main Title */}
-          <h1 className="font-archivo text-2xl sm:text-4xl md:text-5xl lg:text-6xl xl:text-7xl 2xl:text-[5.25rem] font-black uppercase tracking-tight text-white leading-none whitespace-nowrap drop-shadow-[0_10px_30px_rgba(0,0,0,0.9)]">
+          <h1 className="font-archivo text-xl sm:text-4xl md:text-5xl lg:text-6xl xl:text-7xl 2xl:text-[5.25rem] font-black uppercase tracking-tight text-white leading-none whitespace-nowrap drop-shadow-[0_10px_30px_rgba(0,0,0,0.9)]">
             Gutter to Greatness Shop
           </h1>
 
@@ -148,12 +168,12 @@ export default function ShopPage({ onOpenBooking }) {
                     </span>
                   </div>
 
-                  {/* Filter Option Buttons (3 items per row on mobile/tablet, vertical stack on desktop) */}
-                  <div className="grid grid-cols-2 sm:grid-cols-3 lg:flex lg:flex-col gap-2">
+                  {/* Filter Option Buttons (wrap cleanly on mobile without truncating, vertical stack on desktop) */}
+                  <div className="flex flex-wrap lg:flex-col gap-2">
                     {categories.map((cat) => {
                       const count = cat === 'ALL'
-                        ? MERCH.length
-                        : MERCH.filter((p) => p.category === cat).length;
+                        ? products.length
+                        : products.filter((p) => p.category === cat).length;
                       const isSelected = activeCategory === cat;
                       return (
                         <button

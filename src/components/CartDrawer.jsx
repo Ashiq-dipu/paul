@@ -1,9 +1,10 @@
 import React, { useEffect } from 'react';
 import { X, Trash2, Plus, Minus, ShoppingBag, ArrowRight, ShieldCheck, Truck } from 'lucide-react';
 import { useCart } from '../context/CartContext';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 
 export default function CartDrawer() {
+  const navigate = useNavigate();
   const {
     cart,
     isCartOpen,
@@ -11,8 +12,7 @@ export default function CartDrawer() {
     removeFromCart,
     updateQuantity,
     itemCount,
-    subtotal,
-    openCheckout
+    subtotal
   } = useCart();
 
   // Close on Escape key
@@ -204,7 +204,10 @@ export default function CartDrawer() {
               </div>
 
               <button
-                onClick={openCheckout}
+                onClick={() => {
+                  closeCart();
+                  navigate('/checkout');
+                }}
                 className="w-full py-4 rounded-full bg-[#2D0891] hover:bg-[#3D0CB8] text-white font-sans font-bold text-xs uppercase tracking-wider transition-all flex items-center justify-center gap-2 cursor-pointer shadow-xl shadow-[#2D0891]/30 hover:scale-[1.01] active:scale-[0.99]"
               >
                 <span>Proceed to Checkout</span>

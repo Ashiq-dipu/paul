@@ -401,7 +401,7 @@ export default function Navbar({ onOpenBooking }) {
           })}
         </nav>
 
-        {/* Right CTA Button: Cart & Exactly "Contact Dr. Miller" */}
+        {/* Right CTA Button: Cart & "Booking" */}
         <div className="flex items-center gap-2.5 sm:gap-3">
           {/* Cart Bag Trigger */}
           <button
@@ -421,7 +421,7 @@ export default function Navbar({ onOpenBooking }) {
             onClick={() => onOpenBooking()}
             className="hidden sm:flex px-5 py-2.5 rounded-full bg-white hover:bg-[#F4EEE3] text-[#0B0A09] font-sans font-bold text-xs uppercase tracking-wider transition-all items-center gap-1.5 cursor-pointer shadow-md hover:scale-[1.02] active:scale-[0.98]"
           >
-            <span>Contact Dr. Miller</span>
+            <span>Booking</span>
             <ArrowRight className="w-3.5 h-3.5" />
           </button>
 
@@ -560,7 +560,7 @@ export default function Navbar({ onOpenBooking }) {
                 }}
                 className="w-full py-3 rounded-full bg-white text-[#0B0A09] font-sans font-bold text-xs uppercase tracking-wider text-center cursor-pointer shadow-lg mt-2 flex items-center justify-center gap-2"
               >
-                <span>Contact Dr. Miller</span>
+                <span>Booking</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </button>
             </div>

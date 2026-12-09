@@ -124,7 +124,7 @@ export default function PathsPage({ onOpenBooking }) {
 
           {/* Micro Stats Counter */}
           <div className="pt-6 border-t border-white/15 w-full">
-            <div className="grid grid-cols-3 gap-6 font-mono text-xs text-center">
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-6 font-mono text-xs text-center">
               <div>
                 <div className="text-white/50 uppercase text-[10px] font-semibold">INITIATIVES</div>
                 <div className="font-archivo text-xl sm:text-2xl font-bold text-white mt-0.5">7 PATHS</div>
@@ -133,7 +133,7 @@ export default function PathsPage({ onOpenBooking }) {
                 <div className="text-white/50 uppercase text-[10px] font-semibold">YOUTH REACHED</div>
                 <div className="font-archivo text-xl sm:text-2xl font-bold text-white mt-0.5">50,000+</div>
               </div>
-              <div>
+              <div className="col-span-2 sm:col-span-1">
                 <div className="text-white/50 uppercase text-[10px] font-semibold">COMMUNITY COALITIONS</div>
                 <div className="font-archivo text-xl sm:text-2xl font-bold text-white mt-0.5">18 STATES</div>
               </div>

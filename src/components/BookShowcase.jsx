@@ -522,8 +522,8 @@ export default function BookShowcase() {
                     className="w-full h-full object-cover filter contrast-105 group-hover:scale-103 transition-transform duration-700"
                   />
 
-                  {/* Gradient Vignette over cover */}
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-transparent pointer-events-none" />
+                  {/* Subtle Gradient Vignette over cover */}
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/35 via-transparent to-transparent pointer-events-none" />
 
                   {/* Top Floating Badge Bar */}
                   <div className="absolute top-4 left-4 right-4 flex items-center justify-between z-10 pointer-events-none">
@@ -534,40 +534,6 @@ export default function BookShowcase() {
                       <Bookmark className="w-3 h-3 text-[#B64218]" />
                       <span>{currentBook.year}</span>
                     </span>
-                  </div>
-
-                  {/* FLOATING BOTTOM OVERLAY CARD: Exactly Like Screenshot "Morning, I'm Lena" card */}
-                  <div className="absolute bottom-3 left-3 right-3 z-20">
-                    <div className="bg-[#FFFDF9]/95 backdrop-blur-md p-4 sm:p-5 rounded-[22px] shadow-2xl border border-black/10 space-y-2.5">
-                      <div className="flex items-center justify-between">
-                        <span className="font-mono text-[10px] uppercase tracking-widest text-[#B64218] font-bold">
-                          {currentBook.category.split('/')[0]}
-                        </span>
-                        <span className="font-mono text-[10px] font-semibold text-[#0B0A09]/50">
-                          {currentBook.pages}
-                        </span>
-                      </div>
-
-                      <div>
-                        <h3 className="font-archivo text-base sm:text-lg font-bold text-[#0B0A09] line-clamp-1 leading-snug">
-                          {currentBook.title}
-                        </h3>
-                        <p className="font-sans text-xs text-[#0B0A09]/70 line-clamp-2 leading-relaxed mt-0.5 font-normal">
-                          {currentBook.subtitle}. {currentBook.desc}
-                        </p>
-                      </div>
-
-                      {/* Mini Action Button */}
-                      <a
-                        href={currentBook.link}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="w-full py-2.5 px-4 rounded-xl bg-[#0B0A09] hover:bg-[#2D0891] text-white font-sans text-xs font-bold flex items-center justify-between transition-colors cursor-pointer group/btn"
-                      >
-                        <span>{currentBook.buttonLabel}</span>
-                        <ChevronRight className="w-4 h-4 text-white group-hover/btn:translate-x-0.5 transition-transform" />
-                      </a>
-                    </div>
                   </div>
 
                 </div>

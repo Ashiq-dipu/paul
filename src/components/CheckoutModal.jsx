@@ -1,6 +1,11 @@
-import React, { useState } from 'react';
-import { X, CheckCircle, ShieldCheck, Lock, Truck, CreditCard, ArrowLeft, ShoppingBag, Check, Copy } from 'lucide-react';
+import React, { useState, useRef, useEffect } from 'react';
+import { X, CheckCircle, ShieldCheck, Lock, Truck, CreditCard, Check, Copy } from 'lucide-react';
 import { useCart } from '../context/CartContext';
+import { isStripeConfigured, isPayPalConfigured } from '../config/paymentConfig';
+import { fetchPaymentServerConfig } from '../services/paymentApi';
+import { createOrderOnServer } from '../services/orderApi';
+import StripeCheckoutForm from './payments/StripeCheckoutForm';
+import PayPalCheckoutButtons from './payments/PayPalCheckoutButtons';
 
 export default function CheckoutModal() {
   const {
@@ -12,13 +17,25 @@ export default function CheckoutModal() {
     clearCart
   } = useCart();
 
+  const formRef = useRef(null);
   const [shippingMethod, setShippingMethod] = useState('standard');
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [paymentGateway, setPaymentGateway] = useState('stripe');
   const [orderComplete, setOrderComplete] = useState(false);
   const [orderData, setOrderData] = useState(null);
   const [copiedOrder, setCopiedOrder] = useState(false);
+  const [runtimeConfig, setRuntimeConfig] = useState(null);
 
-  // Form State
+  useEffect(() => {
+    if (!isCheckoutOpen) return;
+    fetchPaymentServerConfig()
+      .then((cfg) => setRuntimeConfig(cfg))
+      .catch(() => {});
+  }, [isCheckoutOpen]);
+
+  const stripeLive = Boolean(runtimeConfig?.stripeConfigured || isStripeConfigured);
+  const paypalLive = Boolean(runtimeConfig?.paypalConfigured || isPayPalConfigured);
+
+  // Form State (Contact & Shipping only — card details handled by Stripe/PayPal SDKs)
   const [formData, setFormData] = useState({
     firstName: '',
     lastName: '',
@@ -28,10 +45,7 @@ export default function CheckoutModal() {
     apt: '',
     city: '',
     state: '',
-    zip: '',
-    cardNumber: '',
-    cardExp: '',
-    cardCvc: ''
+    zip: ''
   });
 
   if (!isCheckoutOpen) return null;
@@ -47,35 +61,48 @@ export default function CheckoutModal() {
     setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    setIsSubmitting(true);
+  const validateForm = () => {
+    if (!formRef.current) return true;
+    return formRef.current.reportValidity();
+  };
 
-    // Simulate payment authorization & order generation
-    setTimeout(() => {
-      const randomOrderNum = Math.floor(100000 + Math.random() * 900000);
-      const generatedOrder = {
-        orderId: `DPM-${randomOrderNum}`,
-        customerName: `${formData.firstName} ${formData.lastName}`.trim() || 'Valued Supporter',
-        email: formData.email || 'customer@example.com',
-        address: `${formData.address}${formData.apt ? ', ' + formData.apt : ''}, ${formData.city}, ${formData.state} ${formData.zip}`,
-        items: [...cart],
-        total: orderTotal,
-        shippingMethod: shippingMethod === 'priority' ? 'Priority Express (2-3 Days)' : 'Standard Ground (3-5 Days)',
-        placedAt: new Date().toLocaleDateString('en-US', {
-          year: 'numeric',
-          month: 'short',
-          day: 'numeric',
-          hour: '2-digit',
-          minute: '2-digit'
-        })
-      };
+  const finalizeOrder = ({ gateway, transactionId }) => {
+    const randomOrderNum = Math.floor(100000 + Math.random() * 900000);
+    const generatedOrder = {
+      orderId: `DPM-${randomOrderNum}`,
+      gateway,
+      transactionId,
+      customerName: `${formData.firstName} ${formData.lastName}`.trim() || 'Valued Supporter',
+      email: formData.email || 'customer@example.com',
+      address: `${formData.address}${formData.apt ? ', ' + formData.apt : ''}, ${formData.city}, ${formData.state} ${formData.zip}`,
+      items: [...cart],
+      total: orderTotal,
+      shippingMethod: shippingMethod === 'priority' ? 'Priority Express (2-3 Days)' : 'Standard Ground (3-5 Days)',
+      placedAt: new Date().toLocaleDateString('en-US', {
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+      })
+    };
 
-      setOrderData(generatedOrder);
-      setIsSubmitting(false);
-      setOrderComplete(true);
-      clearCart();
-    }, 1200);
+    setOrderData(generatedOrder);
+    setOrderComplete(true);
+    clearCart();
+
+    createOrderOnServer({
+      ...generatedOrder,
+      phone: formData.phone,
+      subtotal,
+      shippingCost,
+      tax: estimatedTax,
+    }).catch(() => {});
+  };
+
+  const handleSandboxSubmit = (gatewayLabel) => {
+    const mockTx = `SIM-${Math.random().toString(36).substring(2, 10).toUpperCase()}`;
+    finalizeOrder({ gateway: gatewayLabel, transactionId: mockTx });
   };
 
   const handleClose = () => {
@@ -178,10 +205,9 @@ export default function CheckoutModal() {
                 <div className="space-y-2 text-left sm:text-right border-t sm:border-t-0 sm:border-l border-white/10 pt-4 sm:pt-0 sm:pl-6">
                   <span className="text-white/40 uppercase tracking-wider block">Order Details</span>
                   <p className="text-white font-sans text-sm">Placed: {orderData.placedAt}</p>
+                  <p className="text-white/70 font-sans">Gateway: <span className="text-white font-semibold">{orderData.gateway}</span></p>
+                  <p className="text-white/50 font-mono text-[11px]">TX: {orderData.transactionId}</p>
                   <p className="text-white/70 font-sans">Total Paid: <span className="font-bold text-white text-base">${orderData.total}</span></p>
-                  <p className="text-emerald-400/90 font-sans text-[11px] pt-1">
-                    Estimated Delivery: 3–5 Business Days
-                  </p>
                 </div>
               </div>
 
@@ -193,8 +219,17 @@ export default function CheckoutModal() {
                 <div className="divide-y divide-white/5 border border-white/10 rounded-2xl bg-white/[0.02] overflow-hidden">
                   {orderData.items.map((item, idx) => (
                     <div key={idx} className="p-3.5 flex items-center gap-4">
-                      <div className="w-12 h-12 rounded-xl bg-white p-1 shrink-0 flex items-center justify-center">
-                        <img src={item.img} alt={item.name} className="w-full h-full object-contain" />
+                      <div className="w-12 h-12 rounded-xl bg-white p-1 shrink-0 flex items-center justify-center overflow-hidden">
+                        <img
+                          src={item.img || item.cdnImg}
+                          alt={item.name}
+                          onError={(e) => {
+                            if (item.cdnImg && e.currentTarget.src !== item.cdnImg) {
+                              e.currentTarget.src = item.cdnImg;
+                            }
+                          }}
+                          className="w-full h-full object-contain"
+                        />
                       </div>
                       <div className="flex-1 min-w-0">
                         <p className="font-sans text-xs font-bold text-white truncate">{item.name}</p>
@@ -225,7 +260,7 @@ export default function CheckoutModal() {
             /* ========================================================
                STATE B: CHECKOUT FORM & SUMMARY
             ======================================================== */
-            <form onSubmit={handleSubmit} className="grid lg:grid-cols-12 gap-8 items-start">
+            <form ref={formRef} onSubmit={(e) => e.preventDefault()} className="grid lg:grid-cols-12 gap-8 items-start">
               
               {/* Left Column: Customer, Shipping & Payment Form (7 Cols) */}
               <div className="lg:col-span-7 space-y-6">
@@ -364,80 +399,104 @@ export default function CheckoutModal() {
                   </div>
                 </div>
 
-                {/* 4. Payment Information (Simulated Encrypted Form) */}
-                <div className="space-y-3 pt-2">
+                {/* 4. Payment Gateway Selection (Stripe / PayPal) */}
+                <div className="space-y-4 pt-2">
                   <div className="flex items-center justify-between">
                     <h3 className="font-mono text-xs uppercase tracking-wider text-white/70 font-bold flex items-center gap-2">
                       <span className="w-5 h-5 rounded-full bg-white/10 flex items-center justify-center text-[10px] text-white">4</span>
-                      Payment Method
+                      Payment Gateway
                     </h3>
                     <div className="flex items-center gap-1.5 text-white/50 text-[10px] font-mono">
-                      <CreditCard className="w-3.5 h-3.5" />
-                      <span>Card / Digital Pay</span>
+                      <Lock className="w-3.5 h-3.5 text-emerald-400" />
+                      <span>PCI-DSS Compliant</span>
                     </div>
                   </div>
 
-                  <div className="p-4 rounded-2xl bg-white/[0.03] border border-white/10 space-y-3">
-                    <div className="relative">
-                      <input
-                        type="text"
-                        name="cardNumber"
-                        required
-                        placeholder="Card Number (•••• •••• •••• ••••)"
-                        value={formData.cardNumber}
-                        onChange={handleInputChange}
-                        maxLength={19}
-                        className="w-full px-4 py-3 rounded-xl bg-white/5 border border-white/10 text-white placeholder-white/40 text-xs font-mono focus:outline-none focus:border-[#7C3AED] transition-colors"
-                      />
-                      <CreditCard className="w-4 h-4 text-white/40 absolute right-3.5 top-3.5 pointer-events-none" />
-                    </div>
+                  {/* Gateway Tabs */}
+                  <div className="grid grid-cols-2 gap-3">
+                    <button
+                      type="button"
+                      onClick={() => setPaymentGateway('stripe')}
+                      className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer flex items-center justify-between ${
+                        paymentGateway === 'stripe'
+                          ? 'border-[#7C3AED] bg-[#2D0891]/25 shadow-sm'
+                          : 'border-white/10 bg-white/5 hover:border-white/25'
+                      }`}
+                    >
+                      <div className="flex items-center gap-2.5">
+                        <CreditCard className="w-4 h-4 text-[#A78BFA]" />
+                        <div>
+                          <p className="text-xs font-bold font-sans text-white">Stripe</p>
+                          <p className="text-[10px] text-white/50 font-mono">Card · Apple/Google Pay</p>
+                        </div>
+                      </div>
+                      <span
+                        className={`text-[9px] font-mono uppercase px-2 py-0.5 rounded-full font-bold ${
+                          stripeLive
+                            ? 'bg-emerald-500/20 text-emerald-300'
+                            : 'bg-white/10 text-white/60'
+                        }`}
+                      >
+                        {stripeLive ? 'Live' : 'Setup'}
+                      </span>
+                    </button>
 
-                    <div className="grid grid-cols-2 gap-3">
-                      <input
-                        type="text"
-                        name="cardExp"
-                        required
-                        placeholder="MM / YY"
-                        value={formData.cardExp}
-                        onChange={handleInputChange}
-                        maxLength={5}
-                        className="w-full px-4 py-3 rounded-xl bg-white/5 border border-white/10 text-white placeholder-white/40 text-xs font-mono focus:outline-none focus:border-[#7C3AED] transition-colors"
-                      />
-                      <input
-                        type="password"
-                        name="cardCvc"
-                        required
-                        placeholder="CVC / CVV"
-                        value={formData.cardCvc}
-                        onChange={handleInputChange}
-                        maxLength={4}
-                        className="w-full px-4 py-3 rounded-xl bg-white/5 border border-white/10 text-white placeholder-white/40 text-xs font-mono focus:outline-none focus:border-[#7C3AED] transition-colors"
-                      />
-                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setPaymentGateway('paypal')}
+                      className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer flex items-center justify-between ${
+                        paymentGateway === 'paypal'
+                          ? 'border-[#0070BA] bg-[#0070BA]/20 shadow-sm'
+                          : 'border-white/10 bg-white/5 hover:border-white/25'
+                      }`}
+                    >
+                      <div className="flex items-center gap-2.5">
+                        <span className="font-archivo text-sm font-black italic text-[#60A5FA]">P</span>
+                        <div>
+                          <p className="text-xs font-bold font-sans text-white">PayPal</p>
+                          <p className="text-[10px] text-white/50 font-mono">PayPal · Pay Later</p>
+                        </div>
+                      </div>
+                      <span
+                        className={`text-[9px] font-mono uppercase px-2 py-0.5 rounded-full font-bold ${
+                          paypalLive
+                            ? 'bg-emerald-500/20 text-emerald-300'
+                            : 'bg-white/10 text-white/60'
+                        }`}
+                      >
+                        {paypalLive ? 'Live' : 'Setup'}
+                      </span>
+                    </button>
                   </div>
+
+                  {/* Active Gateway Panel */}
+                  {paymentGateway === 'stripe' ? (
+                    <StripeCheckoutForm
+                      cart={cart}
+                      shippingMethod={shippingMethod}
+                      formData={formData}
+                      orderTotal={orderTotal}
+                      validateForm={validateForm}
+                      onSuccess={finalizeOrder}
+                      onSandboxSubmit={handleSandboxSubmit}
+                      runtimeConfig={runtimeConfig}
+                    />
+                  ) : (
+                    <PayPalCheckoutButtons
+                      cart={cart}
+                      shippingMethod={shippingMethod}
+                      formData={formData}
+                      orderTotal={orderTotal}
+                      validateForm={validateForm}
+                      onSuccess={finalizeOrder}
+                      onSandboxSubmit={handleSandboxSubmit}
+                      runtimeConfig={runtimeConfig}
+                    />
+                  )}
                 </div>
 
-                {/* Submit Button */}
-                <button
-                  type="submit"
-                  disabled={isSubmitting || cart.length === 0}
-                  className="w-full py-4 rounded-full bg-[#2D0891] hover:bg-[#3D0CB8] text-white font-sans text-xs uppercase font-bold tracking-wider transition-all shadow-xl shadow-[#2D0891]/30 hover:scale-[1.01] active:scale-[0.99] flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:pointer-events-none"
-                >
-                  {isSubmitting ? (
-                    <div className="flex items-center gap-2">
-                      <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                      <span>Authorizing Payment...</span>
-                    </div>
-                  ) : (
-                    <>
-                      <Lock className="w-4 h-4" />
-                      <span>Place Order · ${orderTotal}</span>
-                    </>
-                  )}
-                </button>
-
                 <p className="text-center font-mono text-[10px] text-white/40">
-                  By clicking Place Order, your card will be authorized securely. Tracking info is dispatched immediately.
+                  Payments are tokenized directly by Stripe or PayPal. Card numbers never touch our servers.
                 </p>
 
               </div>
@@ -457,8 +516,17 @@ export default function CheckoutModal() {
                 <div className="space-y-3 max-h-56 overflow-y-auto pr-1">
                   {cart.map((item) => (
                     <div key={item.key} className="flex items-center gap-3 py-2 border-b border-white/5">
-                      <div className="w-12 h-12 rounded-xl bg-white p-1 shrink-0 flex items-center justify-center">
-                        <img src={item.img} alt={item.name} className="w-full h-full object-contain" />
+                      <div className="w-12 h-12 rounded-xl bg-white p-1 shrink-0 flex items-center justify-center overflow-hidden">
+                        <img
+                          src={item.img || item.cdnImg}
+                          alt={item.name}
+                          onError={(e) => {
+                            if (item.cdnImg && e.currentTarget.src !== item.cdnImg) {
+                              e.currentTarget.src = item.cdnImg;
+                            }
+                          }}
+                          className="w-full h-full object-contain"
+                        />
                       </div>
                       <div className="flex-1 min-w-0">
                         <p className="font-sans text-xs font-semibold text-white truncate">{item.name}</p>
